@@ -1,13 +1,13 @@
 # ═══════════════════════════════════════════════════════════════════════════
-#  Testes — ResilientArithmetic (limite de erro REAL)
+#  Testes — FloatGuard (limite de erro REAL)
 #  Verifica: λ_damage = |payload - exact|, crescimento em cadeias,
 #  mitigação que reduz erro de verdade, contrato R* > 1.
 # ═══════════════════════════════════════════════════════════════════════════
 using Test
 using Random
-using ResilientArithmetic
+using FloatGuard
 
-const RA = ResilientArithmetic
+const RA = FloatGuard
 
 "Construtor conveniente: entrada exata (λ_damage = 0)."
 mk(v, ω; la = 10.0, T = Float64) =

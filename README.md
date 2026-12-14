@@ -1,30 +1,43 @@
-# Linguagem Segura — Aritmética Resiliente por Design
+# FloatGuard — Aritmética auto-monitorada com limite de erro real
 
-Implementação testável do modelo descrito em [`Linguagem segura.md`](Linguagem%20segura.md),
-na variante **Caminho A — limite de erro REAL**: cada número carrega, além do
-payload, um resíduo de origem `ω`, o **erro absoluto real** `λ_damage` e um
-orçamento `λ_adapt`, monitorando o índice
+**O que é:** uma biblioteca Julia de protótipo (artefato de pesquisa/portfólio) em que
+cada número carrega, junto do payload, o **erro absoluto real** `λ_damage` medido contra
+um ground truth em `BigFloat` (256 bits) e um orçamento `λ_adapt`, monitorando o índice
 
 ```
 R* = λ_adapt / λ_damage     estável  ⟺  R* > 1
 ```
 
-- **`λ_damage = |payload − exact|`** — erro medido contra um ground truth em
-  `BigFloat` (256 bits). Não é contador inventado: é a distância real até o
-  valor verdadeiro.
-- **`λ_adapt`** — orçamento herdado como **margem relativa** (`min()` dos
-  operandos aplicada à magnitude do resultado, como `rtol`).
-- Quando `R* ≤ 1` (tipping point), a mitigação **recalcula o payload a partir
-  do ground truth** (`T(exact)`): o erro cai para o arredondamento final e
-  `R*` é restaurado — nunca piora.
+Quando `R* ≤ 1` (tipping point), a mitigação **recalcula o payload a partir do ground
+truth** (`T(exact)`): o erro cai para o arredondamento final e `R*` é restaurado —
+nunca piora.
+
+**O que NÃO é (honestidade primeiro):**
+- **Não é uma linguagem** — é um tipo sobrecarregado em Julia (`ResilientNum`), sem
+  parser, sintaxe ou compilador próprios.
+- **Não é de segurança** — não há modelo de ameaça/atacante; protege contra **perda de
+  precisão numérica**, que é *confiabilidade*, não segurança.
+- **Não é competitivo contra `BigFloat` puro** em precisão final — o valor do
+  mecanismo é **diagnóstico**: detectar e recuperar valor silenciosamente perdido em
+  código existente.
+
+## O problema que ataca
+
+```julia
+x = 100/3 + 1e-15        # o 1e-15 some silenciosamente no Float64
+x == 100/3               # true — valor perdido, sem nenhum aviso
+```
+
+O FloatGuard mede `λ_damage = |payload − exact|` em cada operação e **recupera** o
+valor perdido quando o orçamento estoura.
 
 ## Estrutura
 
 ```
 Linguagem Segura/
-├── Linguagem segura.md     ← documento do modelo (formalismo, RTL, testbench)
-├── Project.toml            ← pacote Julia ResilientArithmetic
-├── src/ResilientArithmetic.jl   ← tipo ResilientNum + operadores + mitigação
+├── FloatGuard.md           ← documento do modelo (formalismo, RTL, testbench)
+├── Project.toml            ← pacote Julia FloatGuard
+├── src/FloatGuard.jl       ← tipo ResilientNum + operadores + mitigação
 ├── test/runtests.jl        ← suíte de testes (14.949 asserções)
 ├── examples/stress.jl      ← 3 cenários: recuperação de valor perdido, cadeia
 │                              com reparo periódico, estado corrompido

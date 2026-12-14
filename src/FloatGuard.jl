@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════════════════════════
-#  ResilientArithmetic — Aritmética resiliente com LIMITE DE ERRO REAL
+#  FloatGuard — Aritmética auto-monitorada com LIMITE DE ERRO REAL
 #
 #  Diferença fundamental sobre a versão anterior:
 #    ANTES: λ_damage era um contador inventado (entropia "fictícia")
@@ -15,7 +15,7 @@
 #  à magnitude do resultado) — um orçamento absoluto seria factível apenas
 #  para |x| < λ_adapt/u, impossível em cadeias que crescem.
 # ═══════════════════════════════════════════════════════════════════════════
-module ResilientArithmetic
+module FloatGuard
 
 export ResilientNum, r_star, mitigar_colapso
 

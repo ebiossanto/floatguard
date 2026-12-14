@@ -53,7 +53,7 @@ module resilient_r_star_block (
                 // ω[1:0] ∈ {0,1,2,3} → ψ ∈ {1/4, 1/8, 1/16, 1/32}
                 // Nota: o RTL é aditivo (sem Φ), então ψ < 1 já garante
                 // contração; em software, a mitigação RECALCULA o payload
-                // via T(exact) (ver mitigar_colapso em src/ResilientArithmetic.jl)
+                // via T(exact) (ver mitigar_colapso em src/FloatGuard.jl)
                 next_damage <= damage_saturated >> (2 + origin_track[1:0]);
             end else begin
                 tipping_point_trigger <= 1'b0;

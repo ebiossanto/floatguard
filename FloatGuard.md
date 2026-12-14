@@ -1,3 +1,16 @@
+# FloatGuard — Documento do modelo
+
+> **Enquadramento honesto (v2):** este documento descreve o **FloatGuard**, um
+> protótipo de aritmética auto-monitorada (artefato de pesquisa/portfólio) — **não**
+> é uma linguagem de programação e **não** é uma ferramenta de segurança: não há
+> modelo de ameaça. O que ele faz de genuinamente útil é **detectar e recuperar
+> perda silenciosa de precisão** em operações de ponto flutuante, medindo
+> `λ_damage = |payload − exact|` contra um ground truth em `BigFloat`. A fonte da
+> verdade executável é `src/FloatGuard.jl` (14.949 asserções verdes).
+> O texto abaixo é o documento original do modelo, mantido como referência.
+
+---
+
 ara dar vida a essa **camada nativa binária** baseada no modelo de resiliência, você está projetando o que pode ser chamado de uma Arquitetura Numérica Autotélica ou Resiliente por Design. Em vez de tratar os números como entidades abstratas puras (como faz a norma IEEE 754), cada registrador de dado passa a operar como um subsistema termodinâmico/computacional mínimo que monitora sua própria integridade.
 
 Aqui está como você pode estruturar essa nova linguagem ou camada nativa binária, dividindo a representação de baixo nível, a lógica do compilador e a aplicação prática:
@@ -137,7 +150,7 @@ Mesmo com ${v}_{B}=0$ (payload $\pm\infty$), o ground truth ${e}_{C}={e}_{A}/{e}
 
 O código abaixo estende a estrutura `ResilientNum{T}` da Seção "Implementação Funcional e Formal em Julia" (adiante) com os operadores de **subtração** e **divisão**, na variante **Caminho A**.
 
-> **Nota de dependência:** este bloco pressupõe a estrutura `ResilientNum{T}` com `exact::BigFloat`, `r_star`, `_real_error`, `_inherit_budget`, `_finish` e `mitigar_colapso` já declaradas adiante no documento. A fonte da verdade executável é `src/ResilientArithmetic.jl`.
+> **Nota de dependência:** este bloco pressupõe a estrutura `ResilientNum{T}` com `exact::BigFloat`, `r_star`, `_real_error`, `_inherit_budget`, `_finish` e `mitigar_colapso` já declaradas adiante no documento. A fonte da verdade executável é `src/FloatGuard.jl`.
 
 julia
 
@@ -246,7 +259,7 @@ Para formalizar o mecanismo de feedback que atualiza o erro (${\lambda }_{damage
 
 Abaixo está a formalização matemática do **Caminho A** — medição de erro real contra ground truth — e a implementação computacional estrita em **Julia** utilizando o paradigma de sobrecarga de operadores.
 
-> **Nota histórica:** o modelo original desta peça usava uma métrica de degradação *inventada* — resíduo de Landauer $\kappa \cdot {k}_{B}T\ln 2$, amplificação $\Phi({R}^{*})$, termo de cancelamento ${E}_{canc}$ e contração $\psi (\omega )$. Essa métrica foi **descartada** por não ser mensurável (não existe "entropia" acessível em tempo de execução); o que segue é a formalização **executada** no repositório. Fonte da verdade: `src/ResilientArithmetic.jl`.
+> **Nota histórica:** o modelo original desta peça usava uma métrica de degradação *inventada* — resíduo de Landauer $\kappa \cdot {k}_{B}T\ln 2$, amplificação $\Phi({R}^{*})$, termo de cancelamento ${E}_{canc}$ e contração $\psi (\omega )$. Essa métrica foi **descartada** por não ser mensurável (não existe "entropia" acessível em tempo de execução); o que segue é a formalização **executada** no repositório. Fonte da verdade: `src/FloatGuard.jl`.
 
 ---
 
@@ -279,10 +292,10 @@ ou seja, o payload vira a **melhor aproximação possível** em precisão $T$ (a
 
 💻 2\. Implementação Funcional e Formal em Julia
 
-O script abaixo implementa a variante **Caminho A**: `λ_damage` é o **erro absoluto real** contra um ground truth em `BigFloat` (256 bits) — não um contador de entropia. A formalização (Seção 1) e a prova de invariância adiante estão no mesmo modelo. Fonte da verdade executável: `src/ResilientArithmetic.jl` (14.949 asserções verdes).
+O script abaixo implementa a variante **Caminho A**: `λ_damage` é o **erro absoluto real** contra um ground truth em `BigFloat` (256 bits) — não um contador de entropia. A formalização (Seção 1) e a prova de invariância adiante estão no mesmo modelo. Fonte da verdade executável: `src/FloatGuard.jl` (14.949 asserções verdes).
 
 julia  
-using ResilientArithmetic  \# pacote do repositório
+using FloatGuard  \# pacote do repositório
 
 \# Precisão do ground truth: 256 bits ≫ 53 bits do Float64  
 const BIG\_PRECISION \= 256  
@@ -577,7 +590,7 @@ module resilient\_r\_star\_block (
                 // modula a profundidade do shift → ψ ∈ {1/4, 1/8, 1/16, 1/32}  
                 // Nota: o RTL é aditivo (sem Φ), logo ψ \< 1 já garante contração;  
                 // em software, a mitigação RECALCULA o payload via T(exact)  
-                // (ver mitigar\_colapso em src/ResilientArithmetic.jl)  
+                // (ver mitigar\_colapso em src/FloatGuard.jl)  
                 next\_damage           \<= damage\_saturated \>\> (2 \+ origin\_track\[1:0\]);   
             end else begin  
                 tipping\_point\_trigger \<= 1'b0;  

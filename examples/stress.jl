@@ -7,7 +7,7 @@
 #
 #  Executar:  julia --project=. examples/stress.jl
 # ═══════════════════════════════════════════════════════════════════════════
-using ResilientArithmetic
+using FloatGuard
 
 mk(v, ω; la = 10.0, T = Float64) = ResilientNum{T}(T(v), UInt64(ω), Float64(la))
 
@@ -82,7 +82,7 @@ end
 
 function main()
     println("═"^78)
-    println("  Caminho A — Aritmética resiliente com LIMITE DE ERRO REAL")
+    println("  FloatGuard — Aritmética auto-monitorada com LIMITE DE ERRO REAL")
     println("  λ_damage = |payload - exact| (ground truth BigFloat 256 bits)")
     println("═"^78)
     println()
