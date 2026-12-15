@@ -5,8 +5,10 @@
 > é uma linguagem de programação e **não** é uma ferramenta de segurança: não há
 > modelo de ameaça. O que ele faz de genuinamente útil é **detectar e recuperar
 > perda silenciosa de precisão** em operações de ponto flutuante, medindo
-> `λ_damage = |payload − exact|` contra um ground truth em `BigFloat`. A fonte da
-> verdade executável é `src/FloatGuard.jl` (14.949 asserções verdes).
+> `λ_damage = |payload − exact|` contra um ground truth em alta precisão —
+> `Double64` (double-double) por padrão, `BigFloat` (256 bits) para validação.
+> A fonte da
+> verdade executável é `src/FloatGuard.jl` (15.106 asserções verdes).
 > O texto abaixo é o documento original do modelo, mantido como referência.
 
 ---
@@ -292,22 +294,25 @@ ou seja, o payload vira a **melhor aproximação possível** em precisão $T$ (a
 
 💻 2\. Implementação Funcional e Formal em Julia
 
-O script abaixo implementa a variante **Caminho A**: `λ_damage` é o **erro absoluto real** contra um ground truth em `BigFloat` (256 bits) — não um contador de entropia. A formalização (Seção 1) e a prova de invariância adiante estão no mesmo modelo. Fonte da verdade executável: `src/FloatGuard.jl` (14.949 asserções verdes).
+O script abaixo implementa a variante **Caminho A**: `λ_damage` é o **erro absoluto real** contra um ground truth em alta precisão (`Double64`, double-double, por padrão; `BigFloat` 256 bits como backend de validação) — não um contador de entropia. A formalização (Seção 1) e a prova de invariância adiante estão no mesmo modelo. Fonte da verdade executável: `src/FloatGuard.jl` (15.106 asserções verdes).
 
 julia  
 using FloatGuard  \# pacote do repositório
 
-\# Precisão do ground truth: 256 bits ≫ 53 bits do Float64  
-const BIG\_PRECISION \= 256  
+\# Backend do ground truth: Double64 (double\-double, ~32 dígitos) é o padrão;  
+\# BigFloat (256 bits) é escolhido explicitamente para validação nos testes  
+const DEFAULT\_BACKEND \= Double64  
 
 """  
-    ResilientNum{T}
+    ResilientNum{T, E}
 
 Número resiliente com limite de erro REAL.  
+`T` = tipo do payload (Float64/Float32), `E` = backend do ground truth  
+(`Double64` ou `BigFloat`).  
 """  
-struct ResilientNum{T \<: AbstractFloat} \<: Number  
+struct ResilientNum{T \<: AbstractFloat, E \<: AbstractFloat} \<: Number  
     payload::T           \# Melhor aproximação em precisão T (IEEE 754\)  
-    exact::BigFloat      \# Ground truth em alta precisão (256 bits)  
+    exact::E             \# Ground truth em alta precisão (Double64/BigFloat)  
     origin\_track::UInt64 \# Resíduo geométrico/assinatura de origem  
     λ\_damage::Float64    \# ERRO ABSOLUTO REAL: |payload \- exact|  
     λ\_adapt::Float64     \# Orçamento de erro (margem RELATIVA min dos operandos)  

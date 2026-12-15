@@ -69,7 +69,7 @@ function teste3()
     println("TESTE 3: estado corrompido (payload 0, exact 1e-300) → divisão recupera de Inf")
     println("═"^78)
     # Estado corrompido: o payload foi zerado, mas o ground truth sobrevive
-    corrompido = ResilientNum{Float64}(0.0, big(1.0e-300), UInt64(0x02), 1.0e-300, 10.0)
+    corrompido = ResilientNum{Float64}(0.0, Double64(1.0e-300), UInt64(0x02), 1.0e-300, 10.0)
     println("  divisor corrompido: payload = ", corrompido.payload,
             ", exact = ", corrompido.exact)
     q = mk(1.0, 0x01, la = 10.0) / corrompido
@@ -83,7 +83,7 @@ end
 function main()
     println("═"^78)
     println("  FloatGuard — Aritmética auto-monitorada com LIMITE DE ERRO REAL")
-    println("  λ_damage = |payload - exact| (ground truth BigFloat 256 bits)")
+    println("  λ_damage = |payload - exact| (ground truth Double64, ~1e-32)")
     println("═"^78)
     println()
     ok1 = teste1()

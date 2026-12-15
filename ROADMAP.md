@@ -1,26 +1,28 @@
 # FloatGuard — Roadmap de desenvolvimento
 
-Estado atual: **v0.1 — protótipo funcional e testado** (14.949 asserções verdes,
+Estado atual: **v0.2 — backend double-double ativo** (15.106 asserções verdes,
 RTL simulado). Este arquivo é o ponto de partida para continuar.
 
 ## O que já está pronto
 
-- [x] `ResilientNum{T}` com `λ_damage = |payload − exact|` (ground truth BigFloat 256b)
+- [x] `ResilientNum{T,E}` com `λ_damage = |payload − exact|` — ground truth
+      **`Double64` (double-double, ~32 dígitos) por padrão**, `BigFloat` 256b
+      como backend de validação (`E = Double64 | BigFloat`)
+- [x] `src/double64.jl`: TwoSum/TwoProd(fma), divisão com refinamento de resíduo,
+      conversões e promoção — ~22× mais rápido que `BigFloat` (`examples/bench.jl`)
 - [x] Orçamento `λ_adapt` relativo (margem `min()` dos operandos)
 - [x] Mitigação `T(exact)` — nunca piora, restaura `R* > 1`
 - [x] Prova: Lema 1 + Teorema de invariância (Seção 1 de `FloatGuard.md`)
-- [x] Suíte: 14.949 asserções (`test/runtests.jl`)
-- [x] Demo: 3 cenários (`examples/stress.jl`)
+- [x] Suíte: 15.106 asserções (`test/runtests.jl`), incl. concordância dd ↔ BigFloat
+- [x] Demo: 3 cenários (`examples/stress.jl`) + benchmark (`examples/bench.jl`)
 - [x] RTL 64-bit simulado com iverilog (`hw/`)
 
 ## Próximos passos (por prioridade)
 
-### 1. Backend double-double (performance) — ALTA
-Trocar o `BigFloat` de 256 bits por **double-double** (2×Float64, ~32 dígitos)
-como ground truth:
-- `λ_damage = |payload − exact_dd|` vira bound barato (~2-4× custo, não 100×).
-- Manter `BigFloat` opcional como validação nos testes (`ATOL_BIG`).
-- Arquivo: `src/FloatGuard.jl` — novo construtor e `_real_error` alternativo.
+### 1. ~~Backend double-double~~ — ✅ CONCLUÍDO (v0.2)
+Ground truth `Double64` é o default; `BigFloat` mantido como validação nos
+testes (testset *"backends: Double64 e BigFloat concordam"*).
+`λ_damage` real com custo ~21 ms/200k ops (vs 469 ms em BigFloat).
 
 ### 2. Modo diagnóstico (o nicho real) — ALTA
 Ferramenta para rodar em **código legado** sem mudá-lo:
@@ -35,7 +37,7 @@ Ferramenta para rodar em **código legado** sem mudá-lo:
 - [ ] Comparações e `isapprox` usando `λ_damage` como tolerância
 - [ ] Reduções (`sum`, `prod`) com Kahan/compensação acoplada
 
-### 4. Float16 / Double64 — BAIXA
+### 4. Float16 — BAIXA
 - [ ] `Float16` (mesma lógica, erro maior — já validado em Float32)
 
 ### 5. RTL — MÉDIA

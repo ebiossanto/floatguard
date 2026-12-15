@@ -57,7 +57,7 @@ end
     a = mk(0.1, 0x01)
     b = mk(0.2, 0x02)
     c = a + b
-    @test c.exact ≈ big(0.1) + big(0.2) rtol = 1e-70
+    @test c.exact ≈ big(0.1) + big(0.2) rtol = 1e-30
     check_real_error(c)
     @test c.λ_damage < 1e-15            # erro de arredondamento Float64
 
@@ -213,11 +213,9 @@ end
 
     # recuperação de divisão por zero: payload Inf mas exact finito
     # (caso em que B.payload == 0 mas B.exact ≠ 0 — impossível aqui pois
-    #  construtor exato garante exact == big(payload); testado via 5-arg)
-    ex_b = setprecision(BigFloat, 256) do
-        big(1e-300)
-    end
-    b_edge = ResilientNum{Float64}(0.0, ex_b, UInt64(0x02), 1e-300, 10.0)
+    #  construtor exato garante exact == T(payload); testado via 5-arg,
+    #  com estado corrompido no backend padrão Double64)
+    b_edge = ResilientNum{Float64}(0.0, Double64(1e-300), UInt64(0x02), 1e-300, 10.0)
     q = mk(1.0, 0x01, la = 10.0) / b_edge
     # payload = Inf (divisão por 0.0), exact = 1/1e-300 = 1e300 finito
     if isinf(q.payload) && isfinite(q.exact)
@@ -292,7 +290,7 @@ end
     b = mk(1.0 / 7.0, 0x02, la = 10.0)
     c = a + b
     independente = big(1.0 / 3.0) + big(1.0 / 7.0)
-    @test c.exact ≈ independente rtol = 1e-70
+    @test c.exact ≈ independente rtol = 1e-30
     @test c.λ_damage ≈ abs(big(c.payload) - independente) rtol = 1e-12
 
     # produto de cadeia: compara com BigFloat iterado
@@ -302,6 +300,42 @@ end
         p = p * mk(1.1, 0x04, la = 10.0)
         ref = ref * big(1.1)
     end
-    @test p.exact ≈ ref rtol = 1e-70
+    @test p.exact ≈ ref rtol = 1e-30
     @test p.λ_damage ≈ abs(big(p.payload) - ref) rtol = 1e-12
+end
+
+# ── 12. Backends: Double64 (default) vs BigFloat (validação) ────────────────
+@testset "backends: Double64 e BigFloat concordam" begin
+    # backend padrão é o double-double
+    @test mk(1.0, 0x00).exact isa Double64
+
+    # Double64 é EXATO em Float64: ida e volta sem perda
+    for x in (0.1, 1 / 3, 1e-300, floatmax(Float64), -2.5)
+        @test Double64(x).lo == 0.0
+        @test Float64(Double64(x)) == x
+    end
+
+    # mesmo estado nos dois backends → mesmo payload, ω e λ_damage concordante
+    vA, vB = 1.0 / 3.0, 1.0 / 7.0
+    a_dd = ResilientNum{Float64}(vA, Double64(vA), UInt64(0x01), 0.0, 10.0)
+    b_dd = ResilientNum{Float64}(vB, Double64(vB), UInt64(0x02), 0.0, 10.0)
+    a_bf = ResilientNum{Float64,BigFloat}(vA, big(vA), UInt64(0x01), 0.0, 10.0)
+    b_bf = ResilientNum{Float64,BigFloat}(vB, big(vB), UInt64(0x02), 0.0, 10.0)
+    for op in (+, -, *, /)
+        r_dd = op(a_dd, b_dd)
+        r_bf = op(a_bf, b_bf)
+        @test r_dd.payload == r_bf.payload            # mesmo Float64 de saída
+        @test r_dd.origin_track == r_bf.origin_track  # ω independente do backend
+        @test r_dd.λ_damage ≈ r_bf.λ_damage rtol = 1e-12  # erro medido concorda
+        @test r_star(r_dd) > 1 && r_star(r_bf) > 1
+    end
+
+    # dd reproduz o BigFloat no arredondamento final que importa
+    @test Float64(Double64(0.1) + Double64(0.2)) == Float64(big(0.1) + big(0.2))
+
+    # mitigação nos dois backends → mesmo payload final
+    ex = big(1.0) + big(1e-10)
+    n_dd = ResilientNum{Float64}(1.0, convert(Double64, ex), UInt64(0x00), 1e-10, 1e-11)
+    n_bf = ResilientNum{Float64}(1.0, ex, UInt64(0x00), 1e-10, 1e-11)
+    @test mitigar_colapso(n_dd).payload == mitigar_colapso(n_bf).payload
 end
