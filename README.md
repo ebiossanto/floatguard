@@ -33,6 +33,16 @@ x == 100/3               # true — valor perdido, sem nenhum aviso
 O FloatGuard mede `λ_damage = |payload − exact|` em cada operação e **recupera** o
 valor perdido quando o orçamento estoura.
 
+Para código legado existe o **modo diagnóstico** (`src/diagnostics.jl`):
+
+```julia
+y = @fg_monitor begin      # reescreve + - * / no AST, sem mudar o código
+    x = 100/3
+    x + 1e-15              # ← "1 valor perdido silenciosamente"
+end
+fg_report()                # relatório: perdas, mitigações, R* ≤ 1
+```
+
 ## Estrutura
 
 ```
@@ -42,10 +52,12 @@ Linguagem Segura/
 ├── Project.toml            ← pacote Julia FloatGuard
 ├── src/FloatGuard.jl       ← tipo ResilientNum{T,E} + operadores + mitigação
 ├── src/double64.jl         ← backend Double64 (double-double, ground truth padrão)
-├── test/runtests.jl        ← suíte de testes (15.106 asserções)
+├── src/diagnostics.jl      ← modo diagnóstico: @fg_monitor + fg_report
+├── test/runtests.jl        ← suíte de testes (15.122 asserções)
 ├── examples/stress.jl      ← 3 cenários: recuperação de valor perdido, cadeia
 │                              com reparo periódico, estado corrompido
 ├── examples/bench.jl       ← benchmark Float64 vs Double64 vs BigFloat
+├── examples/diagnostics.jl ← demo do modo diagnóstico em código legado
 ├── hw/resilient_r_star_block.v  ← RTL do bloco RPU (10 bits, saturação, ψ(ω))
 ├── hw/resilient_r_star_tb.v     ← testbench (injeção de erro → trigger → recuperação)
 └── README.md
@@ -71,6 +83,9 @@ julia --project=. examples\stress.jl
 # benchmark: Float64 puro vs Double64 (default) vs BigFloat
 julia --project=. examples\bench.jl
 
+# modo diagnóstico: detecta perda silenciosa em código legado
+julia --project=. examples\diagnostics.jl
+
 # simulação RTL (iverilog 13.0 — MSYS2 portátil)
 $iv = "$env:LOCALAPPDATA\Temp\opencode\msys64\ucrt64\bin"
 & "$iv\iverilog.exe" -o rstar.out hw\resilient_r_star_block.v hw\resilient_r_star_tb.v
@@ -79,7 +94,7 @@ $iv = "$env:LOCALAPPDATA\Temp\opencode\msys64\ucrt64\bin"
 
 ## Tabela de evidências
 
-Cada afirmação ↔ teste que a comprova (execução real, 100% verde — 15.106 asserções):
+Cada afirmação ↔ teste que a comprova (execução real, 100% verde — 15.122 asserções):
 
 | # | Afirmação | Evidência |
 |---|---|---|
@@ -98,6 +113,8 @@ Cada afirmação ↔ teste que a comprova (execução real, 100% verde — 15.10
 | 13 | RTL Verilog (comparador sem divisor, saturação, `ψ(ω)` por shift) | ✅ **simulado com iverilog 13.0** — ver log abaixo |
 | 14 | Backends `Double64` (default) e `BigFloat` (validação) **dão o mesmo resultado** | testset *"backends: Double64 e BigFloat concordam"* (rtol 1e-30) |
 | 15 | `Double64` é ~22× mais rápido que `BigFloat` para o mesmo `λ_damage` real | `examples/bench.jl` — 200k ops: 0,2 ms (Float64) / 21 ms (dd) / 469 ms (BigFloat) |
+| 16 | **Modo diagnóstico:** `@fg_monitor` detecta valor silenciosamente perdido (`x + ε == x`) em código legado sem alterá-lo | testsets *"modo diagnóstico"* (16 asserções) + `examples/diagnostics.jl` |
+| 17 | O monitor observa mitigações (payload corrigido vs naive) e não falsa violação de `R* ≤ 1` | testset *"modo diagnóstico: mitigação e ResilientNum observados"* |
 
 ### Log da simulação RTL (iverilog 13.0)
 

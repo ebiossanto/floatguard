@@ -339,3 +339,68 @@ end
     n_bf = ResilientNum{Float64}(1.0, ex, UInt64(0x00), 1e-10, 1e-11)
     @test mitigar_colapso(n_dd).payload == mitigar_colapso(n_bf).payload
 end
+
+# ── 13. Modo diagnóstico (@fg_monitor) ──────────────────────────────────────
+@testset "modo diagnóstico: perda silenciosa detectada" begin
+    # o código legado se comporta EXATAMENTE como sem monitoramento
+    y = @fg_monitor begin
+        x = 100 / 3
+        x + 1e-15            # x + ε == x → 1e-15 some silenciosamente
+    end
+    @test y == 100 / 3       # valor idêntico ao IEEE nativo
+    c = fg_report(devnull)
+    @test c.lost == 1
+    @test c.mitigation == 0 && c.rstar == 0
+    ev = only(fg_events())
+    @test ev.kind === :silent_loss && ev.op === :+
+
+    # código limpo → zero eventos
+    z = @fg_monitor begin
+        a = 1.5 + 2.5
+        a * 3.0
+    end
+    @test z == 12.0
+    c = fg_report(devnull)
+    @test c == (lost = 0, mitigation = 0, rstar = 0)
+
+    # += também é instrumentado
+    w = @fg_monitor begin
+        b = 1.0
+        b += 1.0e-16         # some em 1.0 → perda silenciosa
+        b
+    end
+    @test w == 1.0
+    @test fg_report(devnull).lost == 1
+
+    # fg_reset / fg_events
+    fg_reset()
+    @test isempty(fg_events())
+    @test fg_report(devnull) == (lost = 0, mitigation = 0, rstar = 0)
+end
+
+@testset "modo diagnóstico: mitigação e ResilientNum observados" begin
+    # divisor corrompido (payload 0, exact 1e-300): naive = Inf,
+    # resiliente recupera finito → evento :mitigation
+    corrompido = ResilientNum{Float64}(0.0, Double64(1e-300),
+                                       UInt64(0x09), 1e-300, 10.0)
+    w = @fg_monitor begin
+        1.0 / corrompido
+    end
+    @test isfinite(w.payload) && w.payload > 0
+    c = fg_report(devnull)
+    @test c.mitigation == 1
+    @test c.rstar == 0
+
+    # operação resiliente comum: retorna ResilientNum e não falsa violação
+    r = @fg_monitor begin
+        n = ResilientNum{Float64}(1.0000001, UInt64(0x01), 15.0)
+        m = ResilientNum{Float64}(1.0, UInt64(0x02), 15.0)
+        s = n + m
+        s += m
+        s
+    end
+    @test r isa ResilientNum
+    @test r_star(r) > 1
+    c = fg_report(devnull)
+    @test c.rstar == 0
+end

@@ -26,7 +26,6 @@ include("double64.jl")
 using .Double64Module: Double64
 
 export ResilientNum, r_star, mitigar_colapso, Double64
-
 """
 Precisão do ground truth BigFloat (backend de validação). 256 bits é
 >> 53 bits do Float64, e >> 106 bits do Double64.
@@ -256,5 +255,7 @@ function /(A::ResilientNum{T,E}, B::ResilientNum{T,E}) where {T<:AbstractFloat, 
     la_c = _inherit_budget(A.λ_adapt, A.exact, B.λ_adapt, B.exact, exact_c)
     return _finish(ResilientNum{T,E}(v_c, exact_c, ω_c, ld_c, la_c))
 end
+
+include("diagnostics.jl")
 
 end # module

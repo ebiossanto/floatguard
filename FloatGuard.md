@@ -8,7 +8,7 @@
 > `λ_damage = |payload − exact|` contra um ground truth em alta precisão —
 > `Double64` (double-double) por padrão, `BigFloat` (256 bits) para validação.
 > A fonte da
-> verdade executável é `src/FloatGuard.jl` (15.106 asserções verdes).
+> verdade executável é `src/FloatGuard.jl` (15.122 asserções verdes).
 > O texto abaixo é o documento original do modelo, mantido como referência.
 
 ---
@@ -294,7 +294,7 @@ ou seja, o payload vira a **melhor aproximação possível** em precisão $T$ (a
 
 💻 2\. Implementação Funcional e Formal em Julia
 
-O script abaixo implementa a variante **Caminho A**: `λ_damage` é o **erro absoluto real** contra um ground truth em alta precisão (`Double64`, double-double, por padrão; `BigFloat` 256 bits como backend de validação) — não um contador de entropia. A formalização (Seção 1) e a prova de invariância adiante estão no mesmo modelo. Fonte da verdade executável: `src/FloatGuard.jl` (15.106 asserções verdes).
+O script abaixo implementa a variante **Caminho A**: `λ_damage` é o **erro absoluto real** contra um ground truth em alta precisão (`Double64`, double-double, por padrão; `BigFloat` 256 bits como backend de validação) — não um contador de entropia. A formalização (Seção 1) e a prova de invariância adiante estão no mesmo modelo. Fonte da verdade executável: `src/FloatGuard.jl` (15.122 asserções verdes).
 
 julia  
 using FloatGuard  \# pacote do repositório

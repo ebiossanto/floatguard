@@ -1,7 +1,7 @@
 # FloatGuard — Roadmap de desenvolvimento
 
-Estado atual: **v0.2 — backend double-double ativo** (15.106 asserções verdes,
-RTL simulado). Este arquivo é o ponto de partida para continuar.
+Estado atual: **v0.3 — backend double-double + modo diagnóstico** (15.122 asserções
+verdes, RTL simulado). Este arquivo é o ponto de partida para continuar.
 
 ## O que já está pronto
 
@@ -10,11 +10,16 @@ RTL simulado). Este arquivo é o ponto de partida para continuar.
       como backend de validação (`E = Double64 | BigFloat`)
 - [x] `src/double64.jl`: TwoSum/TwoProd(fma), divisão com refinamento de resíduo,
       conversões e promoção — ~22× mais rápido que `BigFloat` (`examples/bench.jl`)
+- [x] **Modo diagnóstico** (`src/diagnostics.jl`): `@fg_monitor` reescreve
+      `+ - * /` (e `+= -= *= /=`) no AST e registra perdas silenciosamente
+      perdidas (`x + ε == x`), mitigações e `R* ≤ 1` — `fg_report()`/`fg_events()`
 - [x] Orçamento `λ_adapt` relativo (margem `min()` dos operandos)
 - [x] Mitigação `T(exact)` — nunca piora, restaura `R* > 1`
 - [x] Prova: Lema 1 + Teorema de invariância (Seção 1 de `FloatGuard.md`)
-- [x] Suíte: 15.106 asserções (`test/runtests.jl`), incl. concordância dd ↔ BigFloat
+- [x] Suíte: 15.122 asserções (`test/runtests.jl`), incl. concordância dd ↔ BigFloat
+      e testes do modo diagnóstico
 - [x] Demo: 3 cenários (`examples/stress.jl`) + benchmark (`examples/bench.jl`)
+      + diagnóstico (`examples/diagnostics.jl`)
 - [x] RTL 64-bit simulado com iverilog (`hw/`)
 
 ## Próximos passos (por prioridade)
@@ -24,12 +29,11 @@ Ground truth `Double64` é o default; `BigFloat` mantido como validação nos
 testes (testset *"backends: Double64 e BigFloat concordam"*).
 `λ_damage` real com custo ~21 ms/200k ops (vs 469 ms em BigFloat).
 
-### 2. Modo diagnóstico (o nicho real) — ALTA
-Ferramenta para rodar em **código legado** sem mudá-lo:
-- `@fg_monitor expr` — envolve expressões existentes e loga quando
-  `x + ε == x` (valor silenciosamente perdido) ou `R* ≤ 1`.
-- Gerar relatório: "nesta simulação, 3 valores foram perdidos silenciosamente".
-- Arquivo: novo `src/diagnostics.jl`.
+### 2. ~~Modo diagnóstico~~ — ✅ CONCLUÍDO (v0.3)
+`@fg_monitor expr` instrumenta código legado sem alterá-lo; relata perdas
+silenciosas, mitigações e violações de contrato. Ver
+`src/diagnostics.jl`, `examples/diagnostics.jl` e os testsets
+*"modo diagnóstico"*.
 
 ### 3. Operadores restantes — MÉDIA
 - [ ] `^` (potência inteira e racional)
