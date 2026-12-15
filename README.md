@@ -36,6 +36,7 @@ valor perdido quando o orçamento estoura.
 ```
 Linguagem Segura/
 ├── FloatGuard.md           ← documento do modelo (formalismo, RTL, testbench)
+├── ROADMAP.md              ← estado atual + próximos passos de desenvolvimento
 ├── Project.toml            ← pacote Julia FloatGuard
 ├── src/FloatGuard.jl       ← tipo ResilientNum + operadores + mitigação
 ├── test/runtests.jl        ← suíte de testes (14.949 asserções)
